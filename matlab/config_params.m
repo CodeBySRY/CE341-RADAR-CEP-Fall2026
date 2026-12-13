@@ -54,11 +54,5 @@ function cfg = config_params()
     cfg.thresh_dB     = 13.5;          % Detection threshold above mean noise floor (dB)
     cfg.num_frames    = 11;            % Tracking frames (t = 0 s to 10 s)
     cfg.dt_frame      = 1.0;           % Time between radar scans (1 s)
-end
-
-
-
-
-
 
 end
