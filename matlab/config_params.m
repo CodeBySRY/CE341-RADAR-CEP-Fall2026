@@ -43,13 +43,22 @@ function cfg = config_params()
     cfg.targets.tau0  = 2 * cfg.targets.R0 / cfg.c;
     cfg.targets.fd    = -2 * cfg.targets.vr / cfg.lambda;
 
-    %% 5. Noise, External Interference, and Tracking Settings
-    cfg.snr_in_dB     = -5;            % Input SNR relative to Aircraft 1 (dB)
+    %% 5. Noise, External Interference, Detection, and Tracking Settings
+    cfg.snr_in_dB     = 3;             % Input SNR relative to Aircraft 1 (A3 starts at -14.2 dB!)
     cfg.int_enable    = true;          % Enable narrowband external interference
     cfg.int_freq      = 1.5e6;         % Jammer frequency (1.5 MHz, inside fs/2 = 2.5 MHz)
     cfg.int_amp       = 1.5;           % Strong jammer amplitude (1.5x Aircraft 1 echo)
     cfg.notch_r       = 0.92;          % Z-domain notch pole radius (0 < r < 1 for stability)
 
+    cfg.N_dopp        = 256;           % Zero-padded Doppler FFT length (1.95 m/s velocity grid)
+    cfg.thresh_dB     = 13.5;          % Detection threshold above mean noise floor (dB)
     cfg.num_frames    = 11;            % Tracking frames (t = 0 s to 10 s)
     cfg.dt_frame      = 1.0;           % Time between radar scans (1 s)
+end
+
+
+
+
+
+
 end
