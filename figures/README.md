@@ -41,3 +41,63 @@ This 2-panel plot proves that our RADAR does not just take one frozen snapshot; 
   * **Aircraft 1 (Blue):** steady at `+120 m/s` (receding, RMSE `0.91 m/s`).
   * **Aircraft 3 (Green):** steady at `-70 m/s` (approaching, RMSE `0.75 m/s`).
   * **Aircraft 2 (Red):** steady at `-150 m/s` (approaching, RMSE `0.39 m/s`).
+
+  ---
+## Figure 11: Method Comparison of 4 Receiver Pipelines (`fig11_method_comparison.jpg`)
+
+This 2x2 grid compares four different receiver setups on the **exact same noisy, jammed signal** at `t = 0 s` so we can see why every stage of our RADAR system is necessary.
+
+### How to Read the Colors and Symbols on Every Map
+Think of each box as a heat map of the sky, where **Distance (Range)** goes left-to-right and **Speed (Radial Velocity)** goes bottom-to-top:
+
+* **Dark Blue Background:** Low-level random background noise (empty sky with nothing bright there).
+* **Brighter Cyan, Green, or Yellow Spots:** High signal energy (either a real aircraft echo, a leftover jamming wave, or fake ripples/sidelobes). The color bar on the right shows how many `dB` stronger each spot is compared to the average noise floor.
+* **White Plus Sign (`+`):** **Ground Truth** (the exact real location and speed of each of our 3 simulated aircraft).
+* **Hollow Red Circle (`o`):** **RADAR Detection** (every spot where our automatic detector *guessed* an aircraft exists).
+* **Red Circle with a White Plus Inside (`o` around `+`):** **True Hit (Correct Detection).** Our RADAR guessed right on top of a real aircraft.
+* **Red Circle with NO White Plus Inside:** **False Alarm (FA).** The RADAR got fooled by the jammer, random noise, or fake ripples and reported a ghost aircraft where nothing actually exists.
+* **White Plus with NO Red Circle Around It:** **Missed Aircraft.** A real aircraft is flying there, but our RADAR failed to spot it.
+
+### What Happens in Each of the 4 Boxes
+1. **Top-Left: 1. Raw Signal (No Filter) — `Hits: 0/3, FA: 15`**
+   * Because we did not remove the `1.5 MHz` jammer, a bright horizontal stripe runs straight across the entire map at `0 m/s`.
+   * The detector wastes all 15 of its guesses placing red circles along that fake horizontal jammer stripe, completely missing all 3 real aircraft (all 3 white plus signs have no red circles).
+2. **Top-Right: 2. Z-Notch Filter Only — `Hits: 2/3, FA: 13`**
+   * Turning on the Z-domain IIR notch filter completely erases the horizontal jammer stripe.
+   * However, because there is no Matched Filter to compress the pulses, Aircraft 1 (`4.2 km`) and Aircraft 2 (`5.0 km`) appear as **wide horizontal smears** instead of tight dots. The detector places a whole chain of overlapping red circles across each smear (`13` false alarms), and weak Aircraft 3 (`9.5 km`, white `+` on the right) stays invisible in the dark blue noise.
+3. **Bottom-Left: 3. MF Only (No Notch / No Window) — `Hits: 3/3, FA: 12`**
+   * Turning on the Matched Filter compresses the pulses and boosts SNR enough to spot all 3 aircraft (`3/3` hits).
+   * However, two big problems remain: without the **Z-Notch filter**, a faint horizontal jammer line still triggers red circles at `0 m/s`; and without the **Hamming window**, bright vertical ripples (sidelobes) spill above and below loud Aircraft 1 and Aircraft 2, causing `12` false alarms total.
+4. **Bottom-Right: 4. Proposed Full Pipeline — `Hits: 3/3, FA: 0`**
+   * Combining the **Z-Notch Filter + Hamming-Windowed Matched Filter + 64-Pulse Doppler FFT** solves every problem at once.
+   * All 3 white plus signs sit neatly inside hollow red circles, and there is not a single stray red circle anywhere else in the dark blue sky (`3/3` hits, `0` false alarms, `6.7 m` average range error, `0.52 m/s` average velocity error).
+
+---
+## Figure 12: Sensitivity and Trade-Off Analysis (`fig12_sensitivity_analysis.png`)
+
+This 2x2 figure stress-tests our proposed RADAR system by changing two critical knobs: **how loud the background noise is (Input SNR)** and **how strict our detector is (Detection Threshold)**. Every point is averaged over 5 independent random noise trials.
+
+### Top-Left: Detection Rate vs. Input SNR
+* **What it shows:** As we move left-to-right, the input signal gets cleaner (from heavy noise at `-10 dB` to very clean at `+10 dB`). The vertical axis shows what percentage of aircraft our RADAR successfully detects.
+* **Blue Solid Line (All 3 Aircraft Combined) vs. Red Dashed Line (Weak Far Target A3):**
+  * At very heavy noise (`-10 dB` and `-6 dB`), close-range Aircraft 1 and Aircraft 2 are still detected (`66.7%` = 2 out of 3 planes), but far-away weak Aircraft 3 drops to `0%` because its faint echo disappears under the noise.
+  * At `-3 dB`, Aircraft 3 starts appearing (`40%` detection, `80%` overall).
+  * From `0 dB` all the way to `+10 dB`, **both lines reach `100%`**, meaning all three aircraft (including weak Aircraft 3) are reliably detected on every scan.
+
+### Top-Right: Mean Range Estimation Error vs. Input SNR
+* **What it shows:** The average distance error (in meters) between our RADAR's range estimate and the true aircraft range across different noise levels.
+* **Key Takeaway:** Across the entire SNR range, the error stays tiny (between **`5.0 m` and `7.3 m`**), which is much finer than our theoretical `75 m` pulse resolution and is limited mainly by the discrete `30 m` sampling grid spacing (`c / (2 * fs)`).
+* *(Why does the curve dip down to `5.0 m` at `-6 dB`? Because at `-6 dB`, far-away Aircraft 3 is missed, so the average only includes Aircraft 1 (`0 m` error) and Aircraft 2 (`10 m` error), giving `(0 + 10) / 2 = 5.0 m`. Once Aircraft 3 is detected again at `0 dB` and above, all 3 planes average cleanly to `6.67 m`.)*
+
+### Bottom-Left: Mean Radial Velocity Error vs. Input SNR
+* **What it shows:** The average speed error (in `m/s`) between our RADAR's velocity estimate and the true speed of the aircraft.
+* **Key Takeaway:** Even in extreme `-10 dB` noise, the velocity error is under **`0.79 m/s`**. As input SNR improves to `0 dB` and higher, the error drops smoothly and settles around **`0.52 m/s`**, which is simply the small rounding limit of our 256-point Doppler FFT grid (`1.95 m/s` per bin).
+
+### Bottom-Right: Trade-Off — Sensitivity vs. False Alarms (Chosen = 13.5 dB)
+First, what do **Sensitivity** and **False Alarms** mean in plain English?
+* **Detection Sensitivity (Blue Solid Line, Left Axis):** How willing the RADAR is to shout *"I see a plane!"* High sensitivity catches very faint, far-away aircraft like Aircraft 3.
+* **False Alarms (Red Dashed Line, Right Axis):** How often random noise spikes trick the RADAR into shouting *"Plane!"* when the sky is actually empty.
+* **Detection Threshold (Horizontal Axis):** The strictness bar (in `dB` above the average noise floor) that a bright spot must cross before the RADAR calls it a real aircraft. Think of it like adjusting the volume trigger on a smoke detector:
+  * **Too Low (`9.0 dB` to `12.0 dB`):** The detector is way too eager. It catches Aircraft 3 (`100%`), but random noise bumps constantly cross the low bar, triggering up to **`11.2` false alarms per scan** at `9.0 dB` (dropping to `1.4` at `10.5 dB` and `0.2` at `12.0 dB`).
+  * **Too High (`19.0 dB`):** The detector is way too strict. False alarms stay at `0`, **but** weak Aircraft 3 (whose output peak sits around `18.2–18.7 dB`) fails to cross the bar, causing its detection rate to crash to **`40%`**.
+  * **Why `13.5 dB` Was Chosen (Vertical Dotted Line):** Between `13.5 dB` and `17.0 dB`, we hit the sweet spot where **false alarms drop completely to `0.00`** while **weak Aircraft 3 stays at `100%` detection**. Choosing **`13.5 dB`** right at the safe start of that zero-false-alarm zone gives maximum safety margin to keep catching weak or slightly noisier far-range aircraft without getting flooded by false alarms.
