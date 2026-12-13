@@ -116,4 +116,9 @@ Instead of dumping 200 lines of code into one giant script, our RADAR system is 
   * **Noise Floor & Threshold:** Measures the typical background noise power using `median` (so loud aircraft peaks do not skew the noise estimate) and sets a cutoff line `thresh_dB` (`13.5 dB`) above that floor.
   * **Peak Picking Loop:** Repeatedly finds the brightest spot on the map (`max`). If that spot is taller than the threshold, it records that aircraft's Range, Velocity, and SNR. It then erases a small box (`d_guard`, `r_guard`) around that peak so the same aircraft is not counted twice, and loops until no real targets remain above the threshold.
 
+---
+## 5. Phase 4 Analysis Scripts (`run_method_compare.m` & `run_sensitivity.m`)
+* **`run_method_compare.m`:** Tests why our design choices work by comparing a plain rectangular pulse against our LFM chirp (Figure 10), and comparing four receiver pipelines side by side on the exact same noisy, jammed signal (Figure 11): Raw Signal, Z-Notch Only, Matched Filter Only, and Full Proposed System. Exports `matlab/data/method_comparison.csv`.
+* **`run_sensitivity.m`:** Uses simple `for` loops over 5 random noise trials to sweep Input SNR (`-10 dB` to `+10 dB`) and Detection Threshold (`9 dB` to `19 dB`). Proves the detection-versus-false-alarm trade-off visually (Figure 12) and exports `snr_sweep_results.csv` and `threshold_tradeoff_results.csv`.
+* **Simple Matching Rule Used in Both Scripts:** A detected peak counts as a true aircraft hit if it lands within `150 m` in range and `15 m/s` in velocity of a real aircraft. Any extra peak outside those boxes counts as a false alarm.
   
