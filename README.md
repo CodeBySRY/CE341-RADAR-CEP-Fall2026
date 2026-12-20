@@ -9,13 +9,12 @@ MATLAB-based simulation and signal-processing analysis of a pulsed-Doppler RADAR
 * **Course:** CE-341 & CE-341L [Signals and Systems] (Fall 2026)
 
 ## Repository Structure
-* `matlab/core_dsp/` : Manual implementations of convolution, correlation, DFT, even/odd decomposition, and difference-equation filtering.
 * `matlab/radar_modules/` : Modular RADAR transmitter, channel propagation model, Laplace/Z-domain filters, matched filter, and Range-Doppler tracker.
 * `matlab/analysis/` : Main demonstration scripts, method comparisons, and sensitivity sweeps.
 * `matlab/data/` : Saved simulation metrics and CSV tables.
 * `figures/` : High-resolution plots generated from MATLAB for analysis and reporting.
 * `report/` : IEEE conference format LaTeX source (`IEEEtran`) and bibliography.
-* `presentation/` : Technical presentation slides and live demonstration notes.
+* `presentation/` : Technical notes and viva prep notes
 
 ## Planned Signals & Systems Coverage
 1. Continuous-time and discrete-time RADAR waveform modeling (Sampling Theory)
